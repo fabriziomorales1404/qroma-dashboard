@@ -1,5 +1,6 @@
 /* QROMA SSOMA Dashboard — fuente pública Github Pages, actualizaciones controladas por propietario. */
 'use strict';
+console.info('QROMA Dashboard - revisión y publicación Excel activas - 2026-12-02');
 const $=id=>document.getElementById(id);
 const ico=(id,cls='')=>`<svg class="icon ${cls}" aria-hidden="true"><use href="#icon-${id}"/></svg>`;
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
