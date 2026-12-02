@@ -1,4 +1,4 @@
-/* QROMA SSOMA dashboard — estático y sin transmisión de datos. */
+/* QROMA SSOMA Dashboard — fuente pública Github Pages, actualizaciones controladas por propietario. */
 'use strict';
 const $=id=>document.getElementById(id);
 const ico=(id,cls='')=>`<svg class="icon ${cls}" aria-hidden="true"><use href="#icon-${id}"/></svg>`;
@@ -30,7 +30,7 @@ const localDemo=(()=>{
   const goals=[{semana:week,planta:'AGUSTINO',indicador:'TAR',categoria:'TOTAL',meta:50},{semana:week,planta:'ÑAÑA',indicador:'TAR',categoria:'TOTAL',meta:100},...agAreas.map(([a,m])=>({semana:week,planta:'AGUSTINO',indicador:'ÁREAS',categoria:a,meta:m})),{semana:week,planta:'AGUSTINO',indicador:'TURNOS',categoria:'Turno 1',meta:20},{semana:week,planta:'AGUSTINO',indicador:'TURNOS',categoria:'Turno 2',meta:8},{semana:week,planta:'ÑAÑA',indicador:'TURNOS',categoria:'Turno 1',meta:6}];
   return {records:[...ag,...nn],goals};
 })();
-let records=localDemo.records,goals=localDemo.goals,loadedReports=false,loadedGoals=false;
+let records=[],goals=[],loadedReports=false,loadedGoals=false,localDraftTouched=false,lastPublishedAt=null;
 const state={page:'tar',week:'2026-11-23',plant:'AGUSTINO',supervisor:'',shift:''};
 function goal(indicator,category='TOTAL'){
  const list=goals.filter(g=>g.semana===state.week&&g.planta===state.plant&&norm(g.indicador)===norm(indicator)&&norm(g.categoria)===norm(category));
@@ -51,6 +51,11 @@ function progress(actual,target,label='trabajos'){
 }
 function barrows(rows,maxShow=15){if(!rows.length)return `<div class="empty-state">No existen registros para esta selección.</div>`;const scale=Math.max(1,...rows.flatMap(r=>[r.v, r.target??0]));return`<div class="table-list">${rows.slice(0,maxShow).map(({name,v,target})=>{const tx=target!=null?`<span class="rail-goal" style="left:${Math.min(100,target/scale*100)}%"></span>`:'';return`<div class="rowbar"><label title="${esc(name)}">${esc(name)}</label><div class="rail"><div class="rail-fill" style="width:${Math.min(100,v/scale*100)}%"></div>${tx}</div><span class="numbers">${fmt(v)}${target!=null?' / '+fmt(target):''}</span></div>`}).join('')}</div>`;}
 function siteData(){const rows=chosen(), tGoal=goal('TAR'), completed=sums(rows),missing=pending(rows);return {rows,tGoal,completed,missing,tarYes:tarCount(rows),tarNo:rows.length-tarCount(rows)};}
+function individualRecords(rows){
+ const sorted=[...rows].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(b.id||'').localeCompare(String(a.id||'')));
+ const body=sorted.map(r=>`<tr><td>${esc(r.fecha)}</td><td>${esc(r.planta)}</td><td>${esc(r.supervisor)}</td><td>${esc(r.turno)}</td><td>${esc(r.area)}</td><td>${r.tar?'Sí':'No'}</td><td>${r.tarQty!==null?fmt(r.tarQty):'—'}</td><td>${esc(r.tarDetalle||'')}</td><td>${r.arenga?'Sí':'No'}</td></tr>`).join('');
+ return `<details class="records-details"><summary>${ico('document')} Ver registros individuales de la semana (${sorted.length})</summary><div class="record-table-wrap"><table class="record-table"><thead><tr><th>Fecha</th><th>Sede</th><th>Supervisor</th><th>Turno</th><th>Área</th><th>TAR</th><th>Trabajos</th><th>Detalle TAR</th><th>Arenga</th></tr></thead><tbody>${body||'<tr><td colspan="9">Sin registros</td></tr>'}</tbody></table></div></details>`;
+}
 function tarPage(){const {rows,tGoal,completed,missing,tarYes,tarNo}=siteData();const bySup={};for(const r of rows){if(r.tar){bySup[r.supervisor]=(bySup[r.supervisor]||0)+(r.tarQty??0)}};
  const named=Object.entries(bySup).sort((a,b)=>b[1]-a[1]).map(([name,v])=>({name,v}));const maxD=Math.max(1,...named.map(x=>x.v));
  const total=rows.length,pNo=total?tarNo/total*100:0;
@@ -62,21 +67,21 @@ function tarPage(){const {rows,tGoal,completed,missing,tarYes,tarNo}=siteData();
  const summary=`<div class="status-item"><span class="circle-icon">${ico('check')}</span><span>Trabajos TAR cuantificados: <strong>${fmt(completed)}</strong></span></div><div class="status-item"><span class="circle-icon">${ico('check')}</span><span>Meta semanal: <strong>${tGoal!=null?fmt(tGoal):'Sin meta'}</strong></span></div><div class="status-item"><span class="circle-icon">${ico('check')}</span><span>Cumplimiento: <strong>${pct(completed,tGoal)}</strong></span></div><div class="status-item"><span class="circle-icon warn">!</span><span>Registros por revisar: <strong>${missing.length}</strong></span></div>`;
  const sidebar=`${panel('Resumen de la Semana','layers',summary)}${panel('Observaciones','document',`<div class="notes-list">${pendLabel}</div>${missing.length?'<div class="note-amber">El porcentaje representa lo cuantificado; es provisional hasta completar esas respuestas.</div>':''}`)}`;
  const bottom=`<div class="charts3">${panel('Trabajos TAR por Supervisor','users',sup,'chartbox')}${panel('Registros por Trabajo de Alto Riesgo','clock',donut,'chartbox')}${panel('Trabajos TAR por día','calendar',bars,'chartbox')}</div>`;
- return `<div class="dashboard"><div class="left-pane"><div class="metrics">${kpi('hardhat','Trabajos TAR supervisados',fmt(completed))}${kpi('target','Meta semanal TAR',tGoal==null?'—':fmt(tGoal))}${kpi('chart','Cumplimiento TAR',pct(completed,tGoal),'green')}${kpi('document','Registros TAR por revisar',fmt(missing.length),'amber')}</div>${panel('AVANCE DE LA META TAR','chart',`${progress(completed,tGoal)}${missing.length?'<div class="progress-note">* Resultado provisional: hay registros que aún no contienen una cantidad numérica.</div>':''}`,'progress-panel')}${bottom}</div><div class="right-pane">${sidebar}</div></div>`;
+ return `<div class="dashboard"><div class="left-pane"><div class="metrics">${kpi('hardhat','Trabajos TAR supervisados',fmt(completed))}${kpi('target','Meta semanal TAR',tGoal==null?'—':fmt(tGoal))}${kpi('chart','Cumplimiento TAR',pct(completed,tGoal),'green')}${kpi('document','Registros TAR por revisar',fmt(missing.length),'amber')}</div>${panel('AVANCE DE LA META TAR','chart',`${progress(completed,tGoal)}${missing.length?'<div class="progress-note">* Resultado provisional: hay registros que aún no contienen una cantidad numérica.</div>':''}`,'progress-panel')}${bottom}</div><div class="right-pane">${sidebar}</div></div>${individualRecords(rows)}`;
 }
 function generalPage(){const {rows,tGoal,completed,missing}=siteData(), turnoGoals=allGoals('TURNOS'),areaGoals=allGoals('ÁREAS');const ar=rows.filter(r=>r.arenga).length;const sumsHead=`<div class="metrics">${kpi('clipboard','Registros de supervisión',fmt(rows.length))}${kpi('hardhat','Trabajos TAR cuantificados',fmt(completed))}${kpi('target','Meta TAR semanal',tGoal??'—')}${kpi('chart','Cumplimiento TAR',pct(completed,tGoal),'green')}</div>`;
  const stats=`${panel('CUMPLIMIENTO TAR','target',progress(completed,tGoal))}<div class="visual-spacer"></div>${panel('Indicadores complementarios','layers',`<div class="table-list"><div class="rowbar"><label>Arengas</label><div class="rail"><div class="rail-fill" style="width:${Math.min(100,ar/6*100)}%"></div><span class="rail-goal" style="left:99%"></span></div><b class="numbers">${ar} / 6</b></div><div class="rowbar"><label>Registros TAR</label><div class="rail"><div class="rail-fill" style="width:${rows.length?tarCount(rows)/rows.length*100:0}%"></div></div><b class="numbers">${tarCount(rows)}</b></div></div>`)}`;
  const summary=`<p><strong>${fmt(rows.length)}</strong> supervisiones registradas en ${esc(state.plant)}.</p><p><strong>${turnoGoals.length}</strong> metas por turno y <strong>${areaGoals.length}</strong> metas por área.</p><p><strong>${missing.length}</strong> respuestas TAR por revisar.</p><p class="small-caption">Selecciona los botones laterales para el desglose por indicador.</p>`;
- return `<div class="wide-layout"><div class="left-pane">${sumsHead}<div class="visual-spacer"></div>${stats}</div><div>${panel('Resumen de la Semana','clipboard',summary)}</div></div>`;
+ return `<div class="wide-layout"><div class="left-pane">${sumsHead}<div class="visual-spacer"></div>${stats}</div><div>${panel('Resumen de la Semana','clipboard',summary)}</div></div>${individualRecords(rows)}`;
 }
-function turnosPage(){const rows=chosen(),metas=allGoals('TURNOS');const names=[...new Set([...rows.map(x=>x.turno),...metas.map(x=>x.categoria)].filter(Boolean))].sort();const stats=names.map(name=>({name,v:rows.filter(r=>norm(r.turno)===norm(name)).length,target:goal('TURNOS',name)}));const allMeta=metas.length?metas.reduce((s,r)=>s+r.meta,0):null;return`<div class="left-pane"><div class="metrics">${kpi('users','Supervisiones realizadas',fmt(rows.length))}${kpi('target','Meta por turnos',allMeta??'—')}${kpi('chart','Cumplimiento por turnos',pct(rows.length,allMeta),'green')}${kpi('layers','Turnos reportados',fmt(names.length))}</div>${panel('SUPERVISIONES POR TURNO','users',`${barrows(stats)}<div class="progress-note">Barra verde = supervisiones registradas · rayita negra = meta semanal por turno.</div>`)}</div>`;}
-function areasPage(){const rows=chosen(),metas=allGoals('ÁREAS');const names=[...new Set([...metas.map(r=>canonArea(r.categoria)),...rows.map(r=>canonArea(r.area))].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));const stats=names.map(name=>({name,v:rows.filter(r=>norm(canonArea(r.area))===norm(name)).length,target:goal('ÁREAS',name)}));const totalMeta=metas.length?metas.reduce((s,r)=>s+r.meta,0):null;const covered=stats.filter(x=>x.target!=null).length;return`<div class="left-pane"><div class="metrics">${kpi('layers','Supervisiones por área',fmt(rows.length))}${kpi('target','Meta de áreas',totalMeta??'—')}${kpi('chart','Cumplimiento áreas',pct(rows.length,totalMeta),'green')}${kpi('clipboard','Áreas con meta',covered)}</div>${panel('SUPERVISIONES POR ÁREA','layers',`${barrows(stats,60)}<div class="progress-note">El gráfico incluye las áreas con meta aunque tengan cero registros. No se inventan metas para Ñaña.</div>`)}</div>`;}
-function arengasPage(){const rows=chosen(),yesRows=rows.filter(r=>r.arenga),days=[0,0,0,0,0,0,0];for(const r of yesRows){const day=new Date(`${r.fecha}T12:00:00Z`).getUTCDay();days[(day+6)%7]++}const sup={};for(const r of yesRows)sup[r.supervisor]=(sup[r.supervisor]||0)+1;const stats=Object.entries(sup).map(([name,v])=>({name,v})).sort((a,b)=>b.v-a.v);const chart=`<div class="daily-chart">${days.map(v=>`<div class="daily-col"><b>${v||''}</b><div class="daily-fill" style="height:${v/Math.max(1,...days)*130}px"></div></div>`).join('')}</div><div class="day-labels">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(v=>`<span>${v}</span>`).join('')}</div>`;return`<div class="left-pane"><div class="metrics">${kpi('bullhorn','Arengas registradas',fmt(yesRows.length))}${kpi('target','Meta fija por sede',6)}${kpi('chart','Cumplimiento arengas',pct(yesRows.length,6),'green')}${kpi('clipboard','Supervisores que asistieron',stats.length)}</div>${panel('AVANCE SEMANAL DE ARENGAS','bullhorn',progress(yesRows.length,6,'arengas'))}<div class="charts3">${panel('Asistencias por supervisor','users',barrows(stats,60),'chartbox')}${panel('Asistencias por día','calendar',chart,'chartbox')}</div><div class="note-amber">Meta fija = 6 arengas por sede por semana. Si filtras un supervisor, el número registrado cambia, pero la meta sigue siendo de toda la sede.</div></div>`;}
+function turnosPage(){const rows=chosen(),metas=allGoals('TURNOS');const names=[...new Set([...rows.map(x=>x.turno),...metas.map(x=>x.categoria)].filter(Boolean))].sort();const stats=names.map(name=>({name,v:rows.filter(r=>norm(r.turno)===norm(name)).length,target:goal('TURNOS',name)}));const allMeta=metas.length?metas.reduce((s,r)=>s+r.meta,0):null;return`<div class="left-pane"><div class="metrics">${kpi('users','Supervisiones realizadas',fmt(rows.length))}${kpi('target','Meta por turnos',allMeta??'—')}${kpi('chart','Cumplimiento por turnos',pct(rows.length,allMeta),'green')}${kpi('layers','Turnos reportados',fmt(names.length))}</div>${panel('SUPERVISIONES POR TURNO','users',`${barrows(stats)}<div class="progress-note">Barra verde = supervisiones registradas · rayita negra = meta semanal por turno.</div>`)}</div>${individualRecords(rows)}`;}
+function areasPage(){const rows=chosen(),metas=allGoals('ÁREAS');const names=[...new Set([...metas.map(r=>canonArea(r.categoria)),...rows.map(r=>canonArea(r.area))].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));const stats=names.map(name=>({name,v:rows.filter(r=>norm(canonArea(r.area))===norm(name)).length,target:goal('ÁREAS',name)}));const totalMeta=metas.length?metas.reduce((s,r)=>s+r.meta,0):null;const covered=stats.filter(x=>x.target!=null).length;return`<div class="left-pane"><div class="metrics">${kpi('layers','Supervisiones por área',fmt(rows.length))}${kpi('target','Meta de áreas',totalMeta??'—')}${kpi('chart','Cumplimiento áreas',pct(rows.length,totalMeta),'green')}${kpi('clipboard','Áreas con meta',covered)}</div>${panel('SUPERVISIONES POR ÁREA','layers',`${barrows(stats,60)}<div class="progress-note">El gráfico incluye las áreas con meta aunque tengan cero registros. No se inventan metas para Ñaña.</div>`)}</div>${individualRecords(rows)}`;}
+function arengasPage(){const rows=chosen(),yesRows=rows.filter(r=>r.arenga),days=[0,0,0,0,0,0,0];for(const r of yesRows){const day=new Date(`${r.fecha}T12:00:00Z`).getUTCDay();days[(day+6)%7]++}const sup={};for(const r of yesRows)sup[r.supervisor]=(sup[r.supervisor]||0)+1;const stats=Object.entries(sup).map(([name,v])=>({name,v})).sort((a,b)=>b.v-a.v);const chart=`<div class="daily-chart">${days.map(v=>`<div class="daily-col"><b>${v||''}</b><div class="daily-fill" style="height:${v/Math.max(1,...days)*130}px"></div></div>`).join('')}</div><div class="day-labels">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(v=>`<span>${v}</span>`).join('')}</div>`;return`<div class="left-pane"><div class="metrics">${kpi('bullhorn','Arengas registradas',fmt(yesRows.length))}${kpi('target','Meta fija por sede',6)}${kpi('chart','Cumplimiento arengas',pct(yesRows.length,6),'green')}${kpi('clipboard','Supervisores que asistieron',stats.length)}</div>${panel('AVANCE SEMANAL DE ARENGAS','bullhorn',progress(yesRows.length,6,'arengas'))}<div class="charts3">${panel('Asistencias por supervisor','users',barrows(stats,60),'chartbox')}${panel('Asistencias por día','calendar',chart,'chartbox')}</div><div class="note-amber">Meta fija = 6 arengas por sede por semana. Si filtras un supervisor, el número registrado cambia, pero la meta sigue siendo de toda la sede.</div></div>${individualRecords(rows)}`;}
 function selectorOptions(id,values,caption,keep){const el=$(id);el.innerHTML=`<option value="">${esc(caption)}</option>`+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');el.value=values.includes(keep)?keep:'';}
-function syncFilters(resetWeek=false){const weeks=[...new Set([...records.map(r=>r.semana),...goals.map(g=>g.semana)].filter(Boolean))].sort().reverse();const wk=$('weekFilter');const prev=resetWeek?null:state.week;wk.innerHTML=weeks.map(w=>`<option value="${esc(w)}">${esc(dateWeek(w))}</option>`).join('');state.week=weeks.includes(prev)?prev:(weeks.includes('2026-11-23')?'2026-11-23':weeks[0]||'2026-11-23');wk.value=state.week;
+function syncFilters(resetWeek=false){const weeks=[...new Set([...records.map(r=>r.semana),...goals.map(g=>g.semana)].filter(Boolean))].sort().reverse();const wk=$('weekFilter');const prev=resetWeek?null:state.week;wk.innerHTML=weeks.map(w=>`<option value="${esc(w)}">${esc(dateWeek(w))}</option>`).join('');state.week=weeks.includes(prev)?prev:(weeks[0]||'2026-11-23');wk.value=state.week;
  const rs=records.filter(r=>r.semana===state.week&&r.planta===state.plant),su=[...new Set(rs.map(r=>r.supervisor).filter(Boolean))].sort(),turn=[...new Set(rs.map(r=>r.turno).filter(Boolean))].sort();selectorOptions('supervisorFilter',su,'Todas',state.supervisor);selectorOptions('shiftFilter',turn,'Todos',state.shift);state.supervisor=$('supervisorFilter').value;state.shift=$('shiftFilter').value;$('plantFilter').value=state.plant;
 }
-function render(){const titles={general:'PANEL GENERAL',turnos:'SUPERVISIONES POR TURNO',areas:'SUPERVISIONES POR ÁREAS',tar:'TRABAJOS DE ALTO RIESGO (TAR)',arengas:'ARENGAS'};$('pageTitle').textContent=titles[state.page];$('periodLabel').textContent=prettyWeek(state.week);$('statusLine').innerHTML=`<span class="status-dot ${loadedReports?'live':''}"></span>${loadedReports?'Registros de Excel cargados localmente':'MODO DEMOSTRACIÓN — registros de ejemplo'} · ${loadedGoals?'Metas desde Excel':'Metas de ejemplo'} · ${esc(state.plant)} · ${esc(dateWeek(state.week))}`;
+function render(){const titles={general:'PANEL GENERAL',turnos:'SUPERVISIONES POR TURNO',areas:'SUPERVISIONES POR ÁREAS',tar:'TRABAJOS DE ALTO RIESGO (TAR)',arengas:'ARENGAS'};$('pageTitle').textContent=titles[state.page];$('periodLabel').textContent=prettyWeek(state.week);$('statusLine').innerHTML=`<span class="status-dot ${loadedReports?'live':''}"></span>${loadedReports?'Supervisiones cargadas':'Sin datos publicados'} · ${loadedGoals?'Metas cargadas':'Sin metas publicadas'} · ${esc(state.plant)} · ${esc(dateWeek(state.week))}`;
  document.querySelectorAll('.nav-button').forEach(b=>{const active=b.dataset.page===state.page;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  const pages={general:generalPage,turnos:turnosPage,areas:areasPage,tar:tarPage,arengas:arengasPage};$('pageBody').innerHTML=pages[state.page]();}
 for(const b of document.querySelectorAll('.nav-button'))b.addEventListener('click',()=>{state.page=b.dataset.page;render()});
@@ -87,7 +92,7 @@ $('shiftFilter').addEventListener('change',e=>{state.shift=e.target.value;render
 $('openImport').addEventListener('click',()=>{$('importDialog').showModal()});
 $('reportsFile').addEventListener('change',e=>{$('reportsName').textContent=e.target.files[0]?.name||'Ninguno'});
 $('goalsFile').addEventListener('change',e=>{$('goalsName').textContent=e.target.files[0]?.name||'Ninguno'});
-$('restoreDemo').addEventListener('click',()=>{records=localDemo.records;goals=localDemo.goals;loadedReports=false;loadedGoals=false;state.supervisor='';state.shift='';syncFilters(true);render();$('importMessage').textContent='Volviste a los datos de demostración.'});
+$('reloadPublished').addEventListener('click',async()=>{await loadPublished(true);$('importMessage').textContent='Se restauraron los datos publicados.';});
 
 /* ZIP / XLSX reader: no hay dependencias externas. Requiere Chromium o Edge recientes. */
 function u16(d,i){return d.getUint16(i,true)}function u32(d,i){return d.getUint32(i,true)}
@@ -108,7 +113,83 @@ function goalRows(raw){const objects=objectRows(raw,h=>h==='SEMANAINICIO');const
 $('importNow').addEventListener('click',async()=>{const rf=$('reportsFile').files[0],gf=$('goalsFile').files[0];if(!rf&&!gf){$('importMessage').classList.add('error');$('importMessage').textContent='Elige al menos un Excel para continuar.';return}const btn=$('importNow');btn.disabled=true;btn.textContent='Leyendo Excel…';$('importMessage').textContent='';try{
  const nextRecords=rf?reportRows(await readRows(rf,'REPORTES')):records;
  const nextGoals=gf?goalRows(await readRows(gf,'METAS')):goals;
- records=nextRecords;goals=nextGoals;if(rf)loadedReports=true;if(gf)loadedGoals=true;state.supervisor='';state.shift='';state.week='2026-11-23';syncFilters(true);render();$('importMessage').classList.remove('error');$('importMessage').textContent=`Carga correcta: ${records.length} registros y ${goals.length} metas. Datos procesados localmente.`;
- setTimeout(()=>$('importDialog').close(),1100)
- }catch(err){$('importMessage').classList.add('error');$('importMessage').textContent='Error: '+err.message;console.error(err)}finally{btn.disabled=false;btn.textContent='Actualizar dashboard'}});
-syncFilters(true);render();
+ records=nextRecords;goals=nextGoals;if(rf)loadedReports=true;if(gf)loadedGoals=true;localDraftTouched=true;$('publishNow').disabled=!(loadedReports&&loadedGoals&&records.length&&goals.length);$('downloadJson').disabled=!(loadedReports&&loadedGoals&&records.length&&goals.length);state.supervisor='';state.shift='';syncFilters(true);render();$('importMessage').classList.remove('error');$('importMessage').textContent=`Vista previa lista: ${records.length} registros y ${goals.length} metas. AÚN NO está publicado para los demás. Pulsa PUBLICAR PARA TODOS.`;
+ }catch(err){$('importMessage').classList.add('error');$('importMessage').textContent='Error: '+err.message;console.error(err)}finally{btn.disabled=false;btn.textContent='1. Revisar datos de Excel'}});
+
+/* Publicación sincronizada mediante GitHub Contents API.
+ * La clave jamás se guarda en el repositorio ni en localStorage.
+ * GitHub Pages publica data/dashboard.json como archivo público. */
+const GH_OWNER='fabriziomorales1404';
+const GH_REPO='qroma-dashboard';
+const GH_PATH='dashboard.json';
+const GH_ENDPOINT=`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_PATH}`;
+const PUBLIC_URL='dashboard.json';
+function exportPayload(){
+ return {schemaVersion:1,publishedAt:new Date().toISOString(),source:'Excel QROMA importado manualmente',records,goals};
+}
+function verifyPayload(payload){
+ if(!payload||payload.schemaVersion!==1||!Array.isArray(payload.records)||!Array.isArray(payload.goals))throw Error('El archivo publicado tiene un formato desconocido.');
+ if(payload.records.length>80000||payload.goals.length>25000)throw Error('Demasiados registros para esta versión.');
+ return payload;
+}
+function setPublished(payload){
+ const data=verifyPayload(payload);
+ records=data.records;goals=data.goals;loadedReports=records.length>0;loadedGoals=goals.length>0;localDraftTouched=false;
+ lastPublishedAt=data.publishedAt||null;
+ state.supervisor='';state.shift='';syncFilters(true);render();
+ $('updateStamp').textContent=lastPublishedAt?'Publicación: '+new Date(lastPublishedAt).toLocaleString('es-PE',{dateStyle:'short',timeStyle:'short'}):'Datos publicados';
+ $('publishNow').disabled=true;$('downloadJson').disabled=true;
+}
+async function loadPublished(force=false){
+ if(localDraftTouched&&!force)return;
+ const el=$('updateStamp');const previous=el.textContent;
+ el.textContent='Consultando GitHub…';
+ try{
+   const res=await fetch(`${PUBLIC_URL}?v=${Date.now()}`,{cache:'no-store'});
+   if(!res.ok){if(res.status===404){if(!loadedReports){el.textContent='Todavía no hay datos publicados';}else el.textContent=previous;return;}throw Error('HTTP '+res.status)}
+   setPublished(await res.json());
+ }catch(err){el.textContent=previous||'No se pudo consultar la actualización';console.warn('No fue posible leer los datos públicos:',err.message)}
+}
+function utf8ToB64(s){
+ const bytes=new TextEncoder().encode(s);let bin='';const portion=0x6000;
+ for(let i=0;i<bytes.length;i+=portion)bin+=String.fromCharCode(...bytes.subarray(i,i+portion));
+ return btoa(bin);
+}
+function downloadPayload(){
+ const blob=new Blob([JSON.stringify(exportPayload(),null,2)],{type:'application/json;charset=utf-8'});
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='dashboard.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+$('downloadJson').addEventListener('click',()=>{
+ if(!loadedReports||!loadedGoals)return;downloadPayload();
+ $('importMessage').textContent='JSON descargado. Alternativa: súbelo a la carpeta data del repositorio y confirma el cambio.';
+});
+$('refreshData').addEventListener('click',async()=>{if(localDraftTouched&&!confirm('Tienes cambios sin publicar. ¿Volver a los datos públicos?'))return;await loadPublished(true)});
+$('publishNow').addEventListener('click',async()=>{
+ const tokenInput=$('githubToken'),token=tokenInput.value.trim();
+ const msg=$('importMessage'),btn=$('publishNow');
+ if(!loadedReports||!loadedGoals||!localDraftTouched){msg.classList.add('error');msg.textContent='Primero carga y revisa los datos de Excel.';return;}
+ if(!token){msg.classList.add('error');msg.textContent='Falta el token de GitHub. Debe tener permiso Contents: Read and write solo para qroma-dashboard.';return;}
+ if(!confirm(`Publicar ${records.length} registros individuales y ${goals.length} metas en el repositorio PÚBLICO de GitHub para que TODOS vean la actualización?`))return;
+ btn.disabled=true;btn.textContent='Publicando en GitHub…';msg.classList.remove('error');msg.textContent='Conectando con GitHub…';
+ const headers={'Accept':'application/vnd.github+json','Authorization':`Bearer ${token}`,'X-GitHub-Api-Version':'2022-11-28'};
+ try{
+   const lookup=await fetch(GH_ENDPOINT+'?ref=main',{headers,cache:'no-store'});
+   let sha;
+   if(lookup.ok){sha=(await lookup.json()).sha;}
+   else if(lookup.status!==404){throw Error(`GitHub rechazó la consulta (${lookup.status}). Comprueba tu token y el repositorio.`)}
+   const payload=exportPayload();
+   const body={message:'Actualizar datos SSOMA desde Excel',branch:'main',content:utf8ToB64(JSON.stringify(payload))};
+   if(sha)body.sha=sha;
+   msg.textContent='Guardando los registros en el repositorio…';
+   const result=await fetch(GH_ENDPOINT,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
+   if(!result.ok){if(result.status===401||result.status===403)throw Error('Token sin permiso de escritura o vencido (HTTP '+result.status+').');if(result.status===409)throw Error('Conflicto al guardar. Vuelve a intentarlo.');throw Error('GitHub rechazó la publicación (HTTP '+result.status+').')}
+   tokenInput.value='';
+   lastPublishedAt=payload.publishedAt;localDraftTouched=false;
+   $('updateStamp').textContent='Última publicación enviada: '+new Date(payload.publishedAt).toLocaleString('es-PE');
+   msg.textContent=`¡Guardado en GitHub! ${records.length} registros y ${goals.length} metas. La publicación en GitHub Pages puede demorar unos minutos; todos verán la actualización al abrir o actualizar el enlace.`;
+   $('downloadJson').disabled=true;
+ }catch(error){msg.classList.add('error');msg.textContent='No se publicó: '+error.message;console.error('Error de publicación sin exponer credenciales:',error.message);}
+ finally{btn.textContent='PUBLICAR PARA TODOS';btn.disabled=!localDraftTouched;tokenInput.value='';}
+});
+// Consulta inicial sin impedir que la página se abra si no existe archivo de datos.
+syncFilters(true);render();loadPublished();

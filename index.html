@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#063766">
-  <meta name="description" content="Panel interactivo SSOMA: supervisiones, metas y trabajos de alto riesgo. Los archivos se procesan localmente.">
+  <meta name="description" content="Panel interactivo SSOMA: supervisiones, metas y trabajos de alto riesgo. Carga Excel y publica datos para todos desde GitHub Pages.">
   <title>QROMA | Reporte de Supervisión SSOMA</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -38,7 +38,8 @@
       <div class="head-icon"><svg class="icon"><use href="#icon-clipboard"/></svg></div>
       <div class="title-block"><h1>REPORTE DE SUPERVISIÓN SSOMA</h1><p id="pageTitle">TRABAJOS DE ALTO RIESGO (TAR)</p></div>
       <div class="header-spacer"></div>
-      <button id="openImport" class="load-btn" title="Cargar archivos Excel sin enviarlos al servidor"><svg class="icon"><use href="#icon-upload"/></svg><span>Cargar Excel</span></button>
+      <button id="refreshData" class="load-btn btn-refresh" title="Volver a leer los datos publicados en GitHub">↻ Actualizar datos</button>
+      <button id="openImport" class="load-btn" title="Cargar nuevos Excel para publicarlos"><svg class="icon"><use href="#icon-upload"/></svg><span>Cargar Excel</span></button>
       <div class="period"><svg class="icon"><use href="#icon-calendar"/></svg><span>Periodo de evaluación<strong id="periodLabel">23 al 29 de noviembre de 2026</strong></span></div>
     </header>
     <nav class="sidebar" aria-label="Secciones del reporte">
@@ -58,19 +59,27 @@
       </div>
       <div id="statusLine" class="status-line" role="status"></div>
       <div id="pageBody" aria-live="polite"></div>
-      <footer class="foot"><span>QROMA · Reporte interactivo de supervisión SSOMA</span><span id="privacyLine">Los archivos cargados se procesan en este navegador; no se envían a GitHub.</span></footer>
+      <footer class="foot"><span>QROMA · Reporte interactivo de supervisión SSOMA</span><span id="privacyLine">Los registros publicados son visibles para quienes acceden a esta página.</span><span id="updateStamp">Aún sin datos publicados</span></footer>
     </main>
   </div>
   <dialog id="importDialog" class="import-dialog">
     <form method="dialog"><button class="dialog-close" aria-label="Cerrar"><svg class="icon"><use href="#icon-close"/></svg></button></form>
-    <div class="import-title"><svg class="icon"><use href="#icon-upload"/></svg><div><h2>Conectar tus archivos Excel</h2><p>Selecciona los dos archivos descargados de SharePoint. Se analizan localmente en tu navegador.</p></div></div>
+    <div class="import-title"><svg class="icon"><use href="#icon-upload"/></svg><div><h2>Actualizar la información para todos</h2><p>Carga uno o ambos Excel, revisa los indicadores y después publica los cambios en GitHub. No tienes que conectar SharePoint.</p></div></div>
     <div class="import-grid">
       <label class="file-drop"><strong>1. REPORTE DE SUPERVISIÓN</strong><small>Libro Excel de Forms · hoja REPORTES</small><input id="reportsFile" type="file" accept=".xlsx,.csv,.xlsm"><span>Elegir archivo de supervisiones</span><em id="reportsName">Ningún archivo seleccionado</em></label>
       <label class="file-drop"><strong>2. METAS QROMA</strong><small>Libro Excel de metas · hoja METAS</small><input id="goalsFile" type="file" accept=".xlsx,.csv,.xlsm"><span>Elegir archivo de metas</span><em id="goalsName">Ningún archivo seleccionado</em></label>
     </div>
-    <div class="dialog-actions"><button id="importNow" class="primary-btn" type="button">Actualizar dashboard</button><button id="restoreDemo" type="button" class="secondary-btn">Volver a la demostración</button></div>
+    <div class="dialog-actions"><button id="importNow" class="primary-btn" type="button">1. Revisar datos de Excel</button><button id="reloadPublished" type="button" class="secondary-btn">Volver a datos publicados</button></div>
+    <div class="publish-area">
+      <div class="publish-title"><strong>2. Publicar la actualización para TODOS</strong><span>Solo el propietario del repositorio puede publicar.</span></div>
+      <label class="token-label" for="githubToken">Token de GitHub (permiso únicamente para este repositorio)</label>
+      <input id="githubToken" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu token de GitHub (NO en el chat)">
+      <div class="token-help"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Crear token de GitHub</a> · Repositorio: <b>qroma-dashboard</b> · Permiso <b>Contents: Read and write</b>. El token solo se usa durante la publicación y se borra del campo al terminar.</div>
+      <div class="dialog-actions"><button id="publishNow" class="primary-btn publish-btn" type="button" disabled>PUBLICAR PARA TODOS</button><button id="downloadJson" type="button" class="secondary-btn" disabled>Descargar JSON (alternativa)</button></div>
+      <p class="publish-caution">El archivo publicado estará disponible públicamente en GitHub, incluso los nombres y detalles individuales. No incluyas datos que no tengas autorización de publicar.</p>
+    </div>
     <p id="importMessage" class="import-message" role="status"></p>
-    <div class="privacy-box"><svg class="icon"><use href="#icon-info"/></svg><span><strong>Privacidad:</strong> este sitio no almacena los Excel en GitHub ni los envía a ningún servidor. El contenido cargado permanece en la memoria de esta pestaña. La sincronización automática con SharePoint necesita una integración institucional autorizada.</span></div>
+    <div class="privacy-box"><svg class="icon"><use href="#icon-info"/></svg><span><strong>Cómo funciona:</strong> los Excel se procesan localmente; solo al pulsar <b>PUBLICAR PARA TODOS</b> se envía a GitHub un archivo JSON con los registros y metas. El token NO se publica, pero el JSON sí será público.</span></div>
   </dialog>
   <script src="app.js" defer></script>
 </body>
