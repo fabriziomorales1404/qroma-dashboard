@@ -31,3 +31,44 @@
 @media (max-width:1110px){.btn-refresh{font-size:10px;padding:8px 6px}}
 @media (max-width:700px){.btn-refresh{font-size:0;padding:10px}.btn-refresh::before{content:'↻';font-size:19px}}
 @media print{.btn-refresh,.records-details{display:none!important}}
+
+/* QROMA SSOMA | Ajustes de legibilidad y metas visibles | 03/12/2026 */
+.logo-qroma{display:block;width:65px;height:65px;object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 1px 2px #051e355e)}
+.logo{letter-spacing:-.8px;gap:13px}
+/* Mayor legibilidad, menos aire muerto */
+.metric{min-height:145px;padding:16px 18px 14px}
+.metric-heading{min-height:51px;gap:12px}
+.metric-heading span{font-size:clamp(15px,1.18vw,19px);line-height:1.2}
+.metric-value{font-size:clamp(34px,3.2vw,51px);margin-left:49px}
+.panel-header{font-size:clamp(16px,1.28vw,21px);min-height:49px}
+.filter-fields b{font-size:clamp(15px,1.12vw,18px)}
+.filter select{font-size:clamp(13px,1.06vw,16px);height:39px}
+.rowbar{font-size:clamp(12px,1vw,16px);grid-template-columns:minmax(120px,165px) minmax(0,1fr) 90px;min-height:33px}
+.rowbar label{font-weight:780}
+.rail{height:23px;border-radius:7px}
+.rail-fill{border-radius:7px}
+.rowbar .numbers{font-size:clamp(13px,1vw,16px)}
+/* Número naranja justo encima de la rayita negra */
+.rail-goal{z-index:2;top:-5px;bottom:-5px;background:#152334;width:3px}
+.rail-goal-number{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);color:#e88900;font-size:16px;font-weight:900;line-height:1;text-shadow:0 1px #fff,1px 0 #fff,-1px 0 #fff;white-space:nowrap}
+.table-list{gap:17px;padding-top:15px}
+/* Únicamente Alto Riesgo: sin panel grande de AVANCE, gráficos más cerca y centrados */
+.tar-dashboard .left-pane{gap:13px}
+.tar-dashboard .charts3{margin-top:2px;gap:16px;align-items:stretch}
+.tar-dashboard .chartbox .panel-body{min-height:280px;padding:20px 18px 14px}
+.tar-dashboard .donut-layout{min-height:225px;gap:20px}
+.tar-dashboard .donut{width:170px;height:170px}
+.tar-dashboard .donut-hole{width:106px;height:106px}
+.tar-dashboard .donut-hole strong{font-size:25px;letter-spacing:-.6px}
+.tar-dashboard .donut-hole span{font-size:12px;text-align:center}
+.tar-dashboard .legend{font-size:14px;gap:14px}
+.tar-dashboard .legend small{font-size:12px;color:#5b7188}
+.tar-dashboard .hbar-row{font-size:14px;grid-template-columns:minmax(80px,105px) minmax(0,1fr) 30px}
+.tar-dashboard .hbar-row label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tar-dashboard .daily-chart{height:200px}
+.tar-dashboard .daily-col b{font-size:14px}
+.tar-review-note{font-size:13px;margin-top:5px}
+/* En pantallas medianas conservar proporciones agradables */
+@media(max-width:1360px){.logo-qroma{width:51px;height:51px}.metric-heading span{font-size:14px}.metric-value{font-size:36px}.tar-dashboard .chartbox .panel-body{padding:14px 10px}.tar-dashboard .donut{width:132px;height:132px}.tar-dashboard .donut-hole{width:80px;height:80px}.tar-dashboard .donut-hole strong{font-size:19px}.tar-dashboard .legend{font-size:12px}.rowbar{grid-template-columns:minmax(96px,140px) minmax(0,1fr) 72px;font-size:13px}}
+@media(max-width:1030px){.tar-dashboard .charts3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.logo-qroma{width:28px;height:28px}.logo{font-size:22px}.metric-heading span{font-size:12px}.metric-value{font-size:32px}.tar-dashboard .charts3{grid-template-columns:1fr}.rowbar{grid-template-columns:95px minmax(0,1fr) 52px;gap:6px}.rail-goal-number{font-size:12px}.tar-dashboard .chartbox .panel-body{min-height:200px}}

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#063766">
   <meta name="description" content="Panel interactivo SSOMA: supervisiones, metas y trabajos de alto riesgo. Carga Excel y publica datos para todos desde GitHub Pages.">
   <title>QROMA | Reporte de Supervisión SSOMA</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=qroma-20261203-visual-v3">
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
@@ -33,7 +33,7 @@
   </svg>
   <div class="app-shell">
     <header class="topbar">
-      <div class="logo" aria-label="QROMA"><span class="logo-ring" aria-hidden="true"></span>QROMA</div>
+      <div class="logo" aria-label="QROMA"><img src="logo-qroma.png" alt="Logotipo QROMA" class="logo-qroma"><span>QROMA</span></div>
       <span class="logo-separator"></span>
       <div class="head-icon"><svg class="icon"><use href="#icon-clipboard"/></svg></div>
       <div class="title-block"><h1>REPORTE DE SUPERVISIÓN SSOMA</h1><p id="pageTitle">TRABAJOS DE ALTO RIESGO (TAR)</p></div>
@@ -81,6 +81,6 @@
     <p id="importMessage" class="import-message" role="status"></p>
     <div class="privacy-box"><svg class="icon"><use href="#icon-info"/></svg><span><strong>Cómo funciona:</strong> los Excel se procesan localmente; solo al pulsar <b>PUBLICAR PARA TODOS</b> se envía a GitHub un archivo JSON con los registros y metas. El token NO se publica, pero el JSON sí será público.</span></div>
   </dialog>
-  <script src="app.js?v=20261202-botones-revisar-publicar-corregidos" defer></script>
+  <script src="app.js?v=qroma-20261203-visual-v3" defer></script>
 </body>
 </html>
